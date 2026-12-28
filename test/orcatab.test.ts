@@ -103,3 +103,13 @@ test("a status report is cut by character", () => {
   expect(Buffer.from(title ?? "", "base64").toString()).toBe("é".repeat(48));
   expect(Buffer.from(message ?? "", "base64").toString()).toBe("ok");
 });
+
+test("a tab takes over the row of its shell, and then reports how the command ended", () => {
+  const { dir } = setup(opened);
+  const run = [process.execPath, cli, "--here", "--exit-file", join(dir, "exit"), "--", "Build", "exit 3"];
+  // `script` gives it a terminal to print to.
+  const quoted = run.map((word) => `'${word}'`).join(" ");
+  const args = process.platform === "darwin" ? ["-q", "/dev/null", ...run] : ["-qec", quoted, "/dev/null"];
+  const { stdout } = spawnSync("script", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, SHELL: "/bin/sh" } });
+  expect([...stdout.matchAll(/7501;state=(\w+)/g)].map(([, state]) => state)).toEqual(["clear", "working", "error"]);
+});

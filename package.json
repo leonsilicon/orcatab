@@ -1,6 +1,6 @@
 {
   "name": "orcatab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Run builds and dev servers in Orca tabs, each with its own status row in Orca's sidebar",
   "keywords": ["orca", "terminal", "tab", "agents", "osc-7501", "cli"],
   "homepage": "https://github.com/leonsilicon/orcatab#readme",

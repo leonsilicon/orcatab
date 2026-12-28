@@ -44,16 +44,19 @@ const base64 = (text: string, length: number) =>
 export const statusReport = (title: string, state: TabState, message: string): string =>
   `\u001b]7501;state=${state}:app=build:title=${base64(title, 48)}:msg=${base64(message, 200)}\u001b\\`;
 
-/** Says in the sidebar what the command in this tab is doing. Does nothing outside a tab of orcatab. */
-export function reportStatus(state: TabState, message: string): void {
-  const title = process.env[titleVariable];
-  if (!title) return;
+/** Not stdout, which may be recorded or piped. */
+function printToTerminal(text: string): void {
   try {
-    // Not stdout, which may be recorded or piped.
-    writeFileSync("/dev/tty", statusReport(title, state, message));
+    writeFileSync("/dev/tty", text);
   } catch {
     // There is no terminal, or the tab was closed.
   }
+}
+
+/** Says in the sidebar what the command in this tab is doing. Does nothing outside a tab of orcatab. */
+export function reportStatus(state: TabState, message: string): void {
+  const title = process.env[titleVariable];
+  if (title) printToTerminal(statusReport(title, state, message));
 }
 
 /** The path of an exit file in a new temporary folder. */
@@ -124,6 +127,8 @@ export async function runHere({ title, command, cwd, exitFile }: Tab): Promise<n
   // Ctrl-C and closing the tab reach the command too. This stays to report how it ended.
   const ignore = () => {};
   for (const signal of stopSignals) process.on(signal, ignore);
+  // Orca keeps the row of the first program that reported. A shell that reports each command it runs would hold it.
+  printToTerminal("\u001b]7501;state=clear\u001b\\");
   reportStatus("working", "Running");
   const code = await new Promise<number>((done) => {
     const child = spawn(process.env["SHELL"] || "sh", ["-c", command], { cwd, stdio: "inherit" });
